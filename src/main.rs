@@ -1,5 +1,6 @@
 mod app;
 mod monitor_canvas;
+mod persist;
 mod sway;
 mod types;
 

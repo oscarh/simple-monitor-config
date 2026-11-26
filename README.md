@@ -48,6 +48,22 @@ its neighbors.
 Select a resolution from the dropdown and click Apply to send the configuration
 to Sway. Mirror mode sets all outputs to position 0,0 with a common resolution.
 
+## Keeping the layout across reloads
+
+Sway forgets output settings sent at runtime when its config is reloaded.
+Apply therefore also writes the layout to `~/.config/smc/outputs.conf`
+(`$XDG_CONFIG_HOME/smc/outputs.conf`), as `output '<make model serial>' mode
+... pos ...` lines. Include it from the sway config:
+
+```
+include ~/.config/smc/*.conf
+```
+
+Sway then applies the layout on every reload and whenever one of the
+monitors is plugged in. Lines for monitors that are not connected are kept,
+so monitors used in different places each keep their settings; each monitor
+has one position, whichever others are connected.
+
 ## Dependencies
 
 - [iced](https://iced.rs/) - GUI framework

@@ -1,4 +1,5 @@
 use crate::monitor_canvas;
+use crate::persist;
 use crate::sway;
 use crate::types::{Mode, OutputInfo};
 use iced::widget::{button, column, container, pick_list, radio, row, text};
@@ -123,7 +124,12 @@ impl App {
             }
             Message::Apply => match sway::apply_config(&self.outputs, self.mirror_mode) {
                 Ok(()) => {
-                    self.status = "Configuration applied.".to_string();
+                    self.status = match persist::save(&self.outputs, self.mirror_mode) {
+                        Ok(path) => {
+                            format!("Configuration applied and saved to {}.", path.display())
+                        }
+                        Err(e) => format!("Configuration applied, but saving it failed: {}", e),
+                    };
                     if let Ok(outputs) = sway::get_outputs() {
                         self.outputs = outputs;
                         if let Some(sel) = self.selected {

@@ -74,27 +74,32 @@ fn dedup_modes(modes: Vec<Mode>, current: &Mode) -> Vec<Mode> {
 // exact "make model serial" string from its EDID. The connector is per-slot
 // and changes when a monitor is plugged elsewhere, so prefer the identifier
 // to keep configs stable across machines and ports.
-fn output_identifier(output: &OutputInfo) -> String {
+pub fn output_identifier(output: &OutputInfo) -> String {
     if output.make.is_empty() && output.model.is_empty() && output.serial.is_empty() {
         return output.name.clone();
     }
     format!("'{} {} {}'", output.make, output.model, output.serial)
 }
 
+// The same text is a runtime command and a sway config line.
+pub fn output_command(output: &OutputInfo, mirror: bool) -> String {
+    let (x, y) = if mirror { (0, 0) } else { (output.x, output.y) };
+    format!(
+        "output {} mode {}x{}@{}Hz pos {} {}",
+        output_identifier(output),
+        output.current_mode.width,
+        output.current_mode.height,
+        output.current_mode.refresh_hz(),
+        x,
+        y
+    )
+}
+
 pub fn apply_config(outputs: &[OutputInfo], mirror: bool) -> Result<(), String> {
     let mut conn = Connection::new().map_err(|e| e.to_string())?;
 
     for output in outputs {
-        let (x, y) = if mirror { (0, 0) } else { (output.x, output.y) };
-        let cmd = format!(
-            "output {} mode {}x{}@{}Hz pos {} {}",
-            output_identifier(output),
-            output.current_mode.width,
-            output.current_mode.height,
-            output.current_mode.refresh_hz(),
-            x,
-            y
-        );
+        let cmd = output_command(output, mirror);
         let results = conn.run_command(&cmd).map_err(|e| e.to_string())?;
         for result in results {
             result.map_err(|e| format!("{}: {}", output.name, e))?;
